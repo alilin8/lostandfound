@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>School Lost &amp; Found</title>
+<meta name="claude:search" content="A school lost and found board. Students post a photo of an item they found, pick a category like hoodies, tech or water bottles, and say where it was found; anyone who lost something can search and filter, or post a lost notice that finders tag with where they found it and where they left it. Locker-blue header with a stencil wordmark and photo cards wearing manila claim tags.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Big+Shoulders+Stencil+Display:wght@800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly front-office helper; short plain words a 12-year-old gets at a glance.
+   IDEA: the lost & found bin by the school office, every item wearing a manila claim tag.
+   PICTURE: the photo grid itself; each card carries a tilted luggage tag with category and time.
+   COLOUR+TYPE: locker blue band, manila tags, hall-pass yellow for the one main action; Big Shoulders Stencil (locker numbers) for the wordmark, Atkinson Hyperlegible for everything else.
+   LAYOUT: blue band (wordmark, post button, search) > category chips > filters > grid; dialogs become bottom sheets on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#f2f4fa,#0a1030);--ink:light-dark(#0f1533,#eef1ff);--muted:light-dark(#555d7a,#a8b0d2);--card:light-dark(#ffffff,#131b44);--line:light-dark(#d9deec,#28316b);--blue:light-dark(#2145c4,#1d3cae);--blue-ink:#ffffff;--tag:#f2d688;--tag-ink:#382a05;--yellow:#ffd53a;--danger:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(4vw,16px)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--blue);color:var(--blue-ink);padding:20px 0 0}
+.school{display:flex;justify-content:flex-end;margin:0 0 10px}
+.school span{font-weight:700;font-size:15px;padding:5px 14px;border-radius:999px;border:1.5px solid rgba(255,255,255,.55)}
+.top .row{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 24px}
+.mark{font:800 clamp(44px,7vw,72px)/.9 "Big Shoulders Stencil Display","Impact",sans-serif;margin:0;letter-spacing:.01em}
+.lede{margin:8px 0 0;font-size:17px;opacity:.92;max-width:46ch}
+.count{margin:4px 0 0;font-size:14px;opacity:.8}
+.post-btn{display:inline-flex;align-items:center;gap:10px;background:var(--yellow);color:#231b00;border:0;border-radius:14px;padding:14px 22px;font-weight:700;font-size:17px;min-height:52px;box-shadow:0 3px 0 #b8901a}
+.post-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #b8901a}
+.post-btn svg{width:22px;height:22px}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.lost-btn{min-height:52px;padding:0 20px;border-radius:14px;border:2px solid rgba(255,255,255,.75);background:transparent;color:#fff;font-weight:700;font-size:17px}
+.lost-btn:hover{background:rgba(255,255,255,.12)}
+.search{position:relative;margin-top:22px;transform:translateY(50%);margin-bottom:0}
+.search input{width:100%;height:60px;border-radius:16px;border:2px solid var(--line);background:var(--card);padding:0 18px 0 52px;font-size:18px;box-shadow:0 8px 24px rgba(10,20,70,.18)}
+.search svg{position:absolute;left:18px;top:50%;translate:0 -50%;width:22px;height:22px;color:var(--muted)}
+</style>
+<header class="top">
+  <div class="wrap">
+    <p class="school"><span>Henry M. Gunn High School</span></p>
+    <div class="row">
+      <div>
+        <h1 class="mark">Lost &amp; Found</h1>
+        <p class="lede">Found something? Snap a photo and post it. Lost something? Search below, or post a lost notice so finders can tag it.</p>
+        <p class="count" id="count">&nbsp;</p>
+      </div>
+      <div class="acts">
+        <button class="post-btn" id="openPost" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          Post a found item
+        </button>
+        <button class="lost-btn" id="openLost" type="button">Report a lost item</button>
+      </div>
+    </div>
+    <div class="search">
+      <label for="q" class="sr">Search items</label>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="q" type="search" placeholder="Search: blue hoodie, calculator, AirPods…" autocomplete="off">
+    </div>
+  </div>
+</header>
+
+<style>
+.filters{padding-top:48px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:thin}
+.chip{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--line);background:var(--card);font-weight:700;font-size:15px;white-space:nowrap}
+.chip small{font-weight:400;color:var(--muted);font-size:13px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip[aria-pressed=true] small{color:inherit;opacity:.75}
+.subf{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;margin-top:6px}
+.subf label{display:grid;gap:2px;font-size:13px;color:var(--muted)}
+select,.field input,.field textarea{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--card);padding:6px 10px;font-size:16px}
+.subf select{min-width:150px}
+.notice{margin:14px 0 0;padding:10px 14px;border-radius:12px;background:light-dark(#e3e8fb,#1a2457);font-size:14px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.linkbtn{background:none;border:0;padding:4px 0;color:inherit;text-decoration:underline;font-weight:700;min-height:32px}
+</style>
+<section class="wrap filters" aria-label="Filters">
+  <div id="alerts" aria-live="polite"></div>
+  <div class="tabs" role="group" aria-label="Show">
+    <button type="button" data-tab="found" aria-pressed="true">Found items <small id="tcFound"></small></button>
+    <button type="button" data-tab="lost" aria-pressed="false">Lost notices <small id="tcLost"></small></button>
+  </div>
+  <div class="chips" id="cats" role="group" aria-label="Category"></div>
+  <div class="subf">
+    <label>Where it was found<select id="place"></select></label>
+    <label>When<select id="when">
+      <option value="any">Any time</option><option value="today">Today</option><option value="week">Past 7 days</option><option value="month">Past 30 days</option>
+    </select></label>
+    <label>Show<select id="status">
+      <option value="waiting">Still at school</option><option value="returned">Already returned</option><option value="all">Everything</option>
+    </select></label>
+    <label>Sort<select id="sort"><option value="new">Newest first</option><option value="old">Oldest first</option></select></label>
+  </div>
+</section>
+
+<style>
+.results{padding-block:22px 56px}
+.rhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:14px}
+.rhead h2{margin:0;font-size:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:22px 18px}
+@media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}}
+.card{display:block;align-self:start;text-align:left;background:none;border:0;padding:0;border-radius:16px}
+.ph{position:relative;aspect-ratio:4/5;border-radius:16px;overflow:hidden;background:var(--card);border:2px solid var(--line)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.noimg{position:absolute;inset:0;display:grid;place-items:center;padding:16px;text-align:center;color:light-dark(#2145c4,#9fb4ff);background:repeating-linear-gradient(-45deg,transparent 0 12px,light-dark(#e8ecfa,#18225a) 12px 24px);font:800 clamp(22px,3vw,30px)/1 "Big Shoulders Stencil Display",Impact,sans-serif}
+.tag{position:absolute;left:10px;bottom:12px;max-width:calc(100% - 20px);background:var(--tag);color:var(--tag-ink);padding:6px 12px 6px 24px;rotate:-2.5deg;clip-path:polygon(12px 0,100% 0,100% 100%,12px 100%,0 50%);box-shadow:0 2px 6px rgba(0,0,0,.25);font-size:13px;line-height:1.25}
+.tag::before{content:"";position:absolute;left:10px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:rgba(56,42,5,.55)}
+.tag b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stamp{position:absolute;top:14px;right:-6px;background:var(--ink);color:var(--bg);font-weight:700;font-size:13px;padding:4px 14px 4px 10px;border-radius:6px 0 0 6px}
+.returned img,.returned .noimg{filter:grayscale(1);opacity:.55}
+.meta h3{margin:10px 2px 0;font-size:17px;line-height:1.25}
+.meta p{margin:2px 2px 0;color:var(--muted);font-size:14px;display:flex;gap:4px;align-items:flex-start}
+.meta svg{flex:none;width:15px;height:15px;margin-top:3px}
+.card:hover .ph{border-color:var(--blue)}
+.empty{padding:48px 20px;text-align:center;border:2px dashed var(--line);border-radius:18px;color:var(--muted)}
+.empty strong{display:block;color:var(--ink);font-size:19px;margin-bottom:4px}
+.foot{padding-block:20px 40px;color:var(--muted);font-size:14px;display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;border-top:2px solid var(--line)}
+</style>
+<main class="wrap results">
+  <div class="rhead"><h2 id="rcount">Loading items…</h2></div>
+  <div class="grid" id="grid" aria-live="polite"></div>
+</main>
+<footer class="wrap foot">
+  <span id="modeLine">&nbsp;</span>
+  <button class="linkbtn" id="openStaff" type="button">Staff tools</button>
+</footer>
+
+<style>
+dialog{border:0;padding:0;border-radius:22px;background:var(--card);color:var(--ink);width:min(720px,calc(100% - 32px));max-height:calc(100dvh - 32px);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(8,14,45,.6)}
+dialog[open]{animation:rise .22s ease-out}
+@keyframes rise{from{transform:translateY(24px);opacity:0}}
+@media(max-width:600px){dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;max-height:94dvh}}
+.dhead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 22px;border-bottom:2px solid var(--line);position:sticky;top:0;background:var(--card);z-index:2}
+.dhead h2{margin:0;font-size:22px}
+.x{width:44px;height:44px;border-radius:50%;border:0;background:var(--bg);font-size:24px;line-height:1}
+.dbody{padding:20px 22px 24px;display:grid;gap:20px}
+.field{display:grid;gap:6px}
+.field>span,.field legend{font-weight:700}
+.field small{color:var(--muted);font-weight:400}
+fieldset{border:0;padding:0;margin:0}
+.photo-drop{position:relative;aspect-ratio:4/3;border:2px dashed var(--line);border-radius:16px;display:grid;place-items:center;overflow:hidden;background:var(--bg);text-align:center;color:var(--muted);padding:16px}
+.photo-drop img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.photo-btns{display:flex;flex-wrap:wrap;gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-weight:700}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.yellow{background:var(--yellow);border-color:var(--yellow);color:#231b00}
+.btn.danger{color:var(--danger);border-color:currentColor}
+.btn[disabled]{opacity:.55;cursor:wait}
+.catpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr));gap:8px}
+.catpick label{position:relative;display:block;padding:10px 12px;border:2px solid var(--line);border-radius:12px;cursor:pointer;line-height:1.3}
+.catpick input{position:absolute;opacity:0;pointer-events:none}
+.catpick b{display:block;font-size:15px}
+.catpick small{font-size:13px}
+.catpick label:has(input:checked){border-color:var(--blue);background:light-dark(#e6ebfd,#1b2a6e)}
+.catpick label:has(input:focus-visible){outline:3px solid var(--yellow);outline-offset:2px}
+.quick{display:flex;flex-wrap:wrap;gap:6px}
+.quick button{min-height:36px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);font-size:14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:16px}
+.err{color:var(--danger);font-weight:700;margin:0}
+.actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+</style>
+<dialog id="postDlg" aria-labelledby="postTitle">
+  <form id="postForm" novalidate>
+    <div class="dhead"><h2 id="postTitle">Post a found item</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+    <div class="dbody">
+      <div class="field">
+        <span>Photo <small>so the owner can recognise it</small></span>
+        <div class="photo-drop" id="drop"><span id="dropText">No photo yet. Take one or choose a picture.</span></div>
+        <div class="photo-btns">
+          <label class="btn primary" for="cam">Take photo</label>
+          <label class="btn" for="pick">Choose a picture</label>
+          <button class="btn" type="button" id="clearPhoto" hidden>Remove photo</button>
+        </div>
+        <input class="sr" type="file" id="cam" accept="image/*" capture="environment">
+        <input class="sr" type="file" id="pick" accept="image/*">
+      </div>
+      <fieldset class="field">
+        <legend>What kind of item is it?</legend>
+        <div class="catpick" id="catPick"></div>
+      </fieldset>
+      <label class="field"><span>What is it?</span>
+        <input id="fTitle" maxlength="60" placeholder="e.g. Navy zip-up hoodie, size M" required>
+      </label>
+      <div class="field">
+        <label for="fLoc"><b>Where was it found?</b></label>
+        <input id="fLoc" maxlength="80" placeholder="e.g. Gym bleachers" required>
+        <div class="quick" id="quickLoc"></div>
+      </div>
+      <div class="two">
+        <label class="field"><span>When was it found?</span><input id="fWhen" type="datetime-local" required></label>
+        <label class="field"><span>Pick it up at</span><input id="fPickup" maxlength="60" value="Front office"></label>
+      </div>
+      <label class="field"><span>Anything else? <small>optional</small></span>
+        <textarea id="fNotes" rows="2" maxlength="200" placeholder="Colour, brand, stickers, name written inside…"></textarea>
+      </label>
+      <p class="err" id="postErr" role="alert"></p>
+      <div class="actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn yellow" type="submit" id="postSubmit">Post item</button></div>
+    </div>
+  </form>
+</dialog>
+
+<style>
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+@media(max-width:640px){.detail{grid-template-columns:1fr}}
+.detail .ph{aspect-ratio:auto;min-height:260px;max-height:62dvh}
+.detail .ph img{object-fit:contain;background:#000}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:0}
+.dl dt{color:var(--muted)}.dl dd{margin:0;font-weight:700}
+.dl dd span{display:block;font-weight:400;color:var(--muted);font-size:14px}
+.claim{margin:0;padding:12px 14px;border-radius:12px;background:var(--tag);color:var(--tag-ink)}
+.staffbox{border-top:2px solid var(--line);padding-top:14px;display:flex;flex-wrap:wrap;gap:10px}
+.toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:12px;font-weight:700;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+</style>
+<dialog id="itemDlg" aria-labelledby="itemTitle">
+  <div class="dhead"><h2 id="itemTitle">Item</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <div class="dbody" id="itemBody"></div>
+</dialog>
+
+<style>
+.tabs{display:inline-flex;gap:4px;padding:4px;margin-bottom:12px;border-radius:14px;border:2px solid var(--line);background:var(--card)}
+.tabs button{min-height:44px;padding:0 18px;border:0;border-radius:10px;background:none;font-weight:700}
+.tabs button small{font-weight:400;opacity:.75}
+.tabs button[aria-pressed=true]{background:var(--blue);color:#fff}
+.alert{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:12px 16px;margin-bottom:14px;border-radius:14px;background:var(--yellow);color:#231b00}
+.alert .btn{background:#fff;border-color:#fff;color:#231b00}
+.flyer{position:relative;display:grid;gap:6px;align-content:start;align-self:start;padding:24px 16px 16px;text-align:left;background:light-dark(#fffef8,#1a2251);border:2px solid var(--line);border-radius:6px;box-shadow:0 3px 0 var(--line);rotate:.6deg}
+.grid>.flyer:nth-child(even){rotate:-.6deg}
+.flyer:hover{border-color:var(--blue)}
+.flyer.closed{opacity:.6}
+.flyer .pin{position:absolute;top:8px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#e5484d;box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.fl-h{font:800 30px/1 "Big Shoulders Stencil Display",Impact,sans-serif;color:light-dark(#2145c4,#9fb4ff)}
+.flyer h3{margin:0;font-size:18px;line-height:1.25}
+.fl-img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:4px;border:1.5px solid var(--line)}
+.lost-photo{max-height:50dvh;border-radius:14px;overflow:hidden;background:#000;display:grid;place-items:center}
+.lost-photo img{max-width:100%;max-height:50dvh;object-fit:contain;display:block}
+.fl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:2px 0 0;font-size:14px}
+.fl dt{color:var(--muted)}.fl dd{margin:0}
+.fl-foot{font-size:13px;color:var(--muted);border-top:1.5px dashed var(--line);padding-top:8px;margin-top:4px}
+.badges{display:flex;flex-wrap:wrap;gap:6px}
+.badge{font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--bg);border:1.5px solid var(--line)}
+.badge.hit{background:var(--yellow);border-color:var(--yellow);color:#231b00}
+.badge.me{background:var(--blue);border-color:var(--blue);color:#fff}
+.sub{margin:0 0 8px;font-size:17px}
+.tags{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.tags li{padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg)}
+.tags small{color:var(--muted)}
+</style>
+<dialog id="lostDlg" aria-labelledby="lostTitle">
+  <form id="lostForm" novalidate>
+    <div class="dhead"><h2 id="lostTitle">Report a lost item</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+    <div class="dbody">
+      <fieldset class="field">
+        <legend>What kind of item is it?</legend>
+        <div class="catpick" id="lCatPick"></div>
+      </fieldset>
+      <label class="field"><span>What did you lose?</span>
+        <input id="lTitle" maxlength="60" placeholder="e.g. Grey Nike hoodie" required>
+      </label>
+      <div class="field">
+        <label for="lColor"><b>Colour</b> <small>optional</small></label>
+        <input id="lColor" maxlength="30" placeholder="e.g. Grey with a white logo">
+        <div class="quick" id="quickColor"></div>
+      </div>
+      <div class="field">
+        <label for="lLoc"><b>Where do you think you lost it?</b> <small>optional</small></label>
+        <input id="lLoc" maxlength="80" placeholder="e.g. Gym or the bus loop">
+        <div class="quick" id="quickLostLoc"></div>
+      </div>
+      <label class="field"><span>About when did you lose it?</span><input id="lWhen" type="datetime-local" required></label>
+      <label class="field"><span>Description <small>optional</small></span>
+        <textarea id="lDetails" rows="2" maxlength="200" placeholder="Brand, size, stickers, name written inside…"></textarea>
+      </label>
+      <div class="field">
+        <span>Photo of it <small>optional, if you have one</small></span>
+        <div class="photo-drop" id="lDrop"><span id="lDropText">No photo. Add one if you have a picture of it.</span></div>
+        <div class="photo-btns">
+          <label class="btn primary" for="lCam">Take photo</label>
+          <label class="btn" for="lPick">Choose a picture</label>
+          <button class="btn" type="button" id="lClearPhoto" hidden>Remove photo</button>
+        </div>
+        <input class="sr" type="file" id="lCam" accept="image/*" capture="environment">
+        <input class="sr" type="file" id="lPick" accept="image/*">
+      </div>
+      <p class="claim">When someone tags your notice, an alert shows at the top of this page. Check back on this same phone or computer.</p>
+      <p class="err" id="lostErr" role="alert"></p>
+      <div class="actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn yellow" type="submit" id="lostSubmit">Post lost notice</button></div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="tagDlg" aria-labelledby="tagTitle">
+  <form id="tagForm" novalidate>
+    <div class="dhead"><h2 id="tagTitle">I found something like this</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+    <div class="dbody">
+      <p style="margin:0" id="tagFor"></p>
+      <div class="field">
+        <label for="tFound"><b>Where did you find it?</b></label>
+        <input id="tFound" maxlength="80" placeholder="e.g. Under a table in the library">
+        <div class="quick" id="quickTagFound"></div>
+      </div>
+      <div class="field">
+        <label for="tLeft"><b>Where did you leave it?</b></label>
+        <input id="tLeft" maxlength="60">
+        <div class="quick" id="quickTagLeft"></div>
+      </div>
+      <label class="field"><span>Comment <small>optional</small></span>
+        <textarea id="tNote" rows="2" maxlength="160" placeholder="e.g. Has a blue keychain on it, gave it to Ms. Lopez"></textarea>
+      </label>
+      <label class="field"><span>Already posted a photo of it? <small>optional</small></span><select id="tItem"></select></label>
+      <p class="err" id="tagErr" role="alert"></p>
+      <div class="actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn yellow" type="submit" id="tagSubmit">Tag this notice</button></div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="staffDlg" aria-labelledby="staffTitle" style="width:min(420px,calc(100% - 32px))">
+  <form id="staffForm" novalidate>
+    <div class="dhead"><h2 id="staffTitle">Staff tools</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+    <div class="dbody">
+      <p style="margin:0" id="staffText">Enter the staff PIN to mark items as returned or delete posts.</p>
+      <label class="field" id="emailWrap" hidden><span>Staff email</span><input id="staffEmail" type="email" autocomplete="username"></label>
+      <label class="field"><span id="pinLabel">Staff PIN</span><input id="pin" type="password" inputmode="numeric" autocomplete="off"></label>
+      <p class="err" id="staffErr" role="alert"></p>
+      <div class="actions"><button class="btn" type="button" id="staffOut" hidden>Sign out of staff</button><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="submit" id="staffGo">Unlock</button></div>
+    </div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const CATS = [
+  {id:'hoodies', label:'Hoodies & jackets', ex:'Hoodies, jackets, sweaters'},
+  {id:'tech', label:'Tech', ex:'Phones, chargers, AirPods, laptops'},
+  {id:'bottles', label:'Water bottles', ex:'Bottles, tumblers, flasks'},
+  {id:'lunch', label:'Lunch boxes', ex:'Lunch boxes, food containers'},
+  {id:'clothes', label:'Clothes & accessories', ex:'Hats, glasses, scarves, jewelry'},
+  {id:'keys', label:'Keys & student IDs', ex:'Keys, ID cards, lanyards, wallets'},
+  {id:'supplies', label:'School supplies', ex:'Pencil cases, calculators, binders'},
+  {id:'gym', label:'Gym gear', ex:'Gym bags, sneakers, sports gear'},
+  {id:'books', label:'Books & notebooks', ex:'Library books, textbooks, notebooks'},
+  {id:'other', label:'Other', ex:'Anything else'}
+];
+const PLACES = ['Cafeteria','Gym','Locker room','Library','Hallway','Classroom','Field','Bus loop','Auditorium','Front office'];
+const LEFT_AT = ['Front office','Lost & found bin',"Teacher's room",'Library desk','Gym office','I still have it'];
+const COLORS = ['Black','White','Grey','Navy','Blue','Red','Pink','Purple','Green','Yellow','Orange','Brown','Silver','Multicolour'];
+const STATUS = {
+  found: [['waiting','Still at school'],['returned','Already returned'],['all','Everything']],
+  lost: [['open','Still looking'],['closed','Got it back'],['all','Everything']]
+};
+const catLabel = id => (CATS.find(c => c.id === id) || CATS[CATS.length-1]).label;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeSrc = p => (typeof p === 'string' && (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p) || /^photos\/[a-f0-9]{32}\.(jpg|png|webp)$/.test(p))) ? p : '';
+const PIN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+
+let items = [], notices = [], mode = 'local', staffPin = null, photoData = null, lostPhoto = null, current = null, mine = {};
+const state = {tab:'found', q:'', cat:'all', place:'any', when:'any', status:{found:'waiting', lost:'open'}, sort:'new'};
+try { staffPin = sessionStorage.getItem('lf-pin'); } catch (e) {}
+try { mine = JSON.parse(localStorage.getItem('lf-mine') || '{}') || {}; } catch (e) {}
+const saveMine = () => { try { localStorage.setItem('lf-mine', JSON.stringify(mine)); } catch (e) {} };
+
+/* ---------- Firebase (optional): saves everything online so every device sees the same posts ----------
+   Paste your Firebase web app config below (Firebase console > Project settings > Your apps).
+   Leave apiKey empty to use server.py or this device only. Setup steps: FIREBASE-SETUP.md */
+const FIREBASE_CONFIG = {
+  apiKey: "",
+  authDomain: "",
+  projectId: "",
+  storageBucket: "",
+  messagingSenderId: "",
+  appId: ""
+};
+const FB_SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
+const FB = {
+  on: !!FIREBASE_CONFIG.apiKey, m: null, db: null, auth: null, uid: null, staff: false, subs: [], ready: {items:false, lost:false},
+  async start() {
+    const [appM, authM, fsM] = await Promise.all(['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map(f => import(FB_SDK + f)));
+    this.m = {...authM, ...fsM};
+    const app = appM.initializeApp(FIREBASE_CONFIG);
+    try { this.db = fsM.initializeFirestore(app, {localCache: fsM.persistentLocalCache({tabManager: fsM.persistentMultipleTabManager()})}); }
+    catch (e) { this.db = fsM.getFirestore(app); }
+    this.auth = authM.getAuth(app);
+    await this.auth.authStateReady();
+    if (!this.auth.currentUser) await authM.signInAnonymously(this.auth);
+    await this.whoAmI();
+  },
+  async whoAmI() {
+    const u = this.auth.currentUser;
+    this.uid = u.uid;
+    this.staff = !u.isAnonymous && (await this.m.getDoc(this.m.doc(this.db, 'staff', u.uid))).exists();
+  },
+  listen() {
+    const {collection, query, orderBy, limit, onSnapshot} = this.m;
+    for (const stop of this.subs) stop();
+    const norm = d => {
+      const o = d.data({serverTimestamps:'estimate'});
+      if (o.postedAt && o.postedAt.toDate) o.postedAt = o.postedAt.toDate().toISOString();
+      return {...o, id:d.id};
+    };
+    const sub = (name, n, set) => onSnapshot(query(collection(this.db, name), orderBy('postedAt', 'desc'), limit(n)),
+      snap => { set(snap.docs.map(norm)); this.ready[name] = true; this.claim(); render(); },
+      err => { $('#modeLine').textContent = 'Lost the connection to the online database: ' + FB.msg(err); });
+    this.subs = [
+      sub('items', 150, v => { items = v; }),
+      sub('lost', 80, v => { notices = v; })
+    ];
+  },
+  claim() {
+    let changed = false;
+    for (const n of notices) if (n.owner === this.uid && !mine[n.id]) { mine[n.id] = {token:null, seen:(n.tags || []).length}; changed = true; }
+    if (changed) saveMine();
+  },
+  msg(e) {
+    const c = String(e && e.code || '');
+    if (c.includes('permission-denied')) return "You don't have permission to do that.";
+    if (c.includes('unavailable')) return 'No internet connection. Try again in a moment.';
+    if (c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found')) return 'That email or password is not right.';
+    if (c.includes('admin-restricted') || c.includes('operation-not-allowed')) return 'Anonymous sign-in is turned off in Firebase. See FIREBASE-SETUP.md, step 3.';
+    return (e && e.message) || 'Something went wrong. Try again.';
+  },
+  async run(fn) { try { return await fn(); } catch (e) { throw new Error(this.msg(e)); } },
+  async photoParts(full) {
+    if (!full) return {thumb:null, full:null};
+    let big = full;
+    for (const [px, q] of [[1024, .7], [800, .6], [640, .55]]) { if (big.length < 900000) break; big = await shrink(full, px, q); }
+    return {thumb: await shrink(full, 360, .6), full: big.length < 900000 ? big : null};
+  },
+  async addItem(p) {
+    return this.run(async () => {
+      const {doc, collection, writeBatch, serverTimestamp} = this.m;
+      const ref = doc(collection(this.db, 'items')), b = writeBatch(this.db);
+      const ph = await this.photoParts(p.photo);
+      if (ph.full) b.set(doc(this.db, 'photos', ref.id), {data:ph.full, owner:this.uid});
+      const rec = {category:p.category, title:p.title, location:p.location, notes:p.notes || '', pickup:p.pickup || 'Front office',
+        foundAt:p.foundAt, postedAt:serverTimestamp(), photo:ph.thumb, hasFull:!!ph.full, status:'waiting', returnedAt:null, owner:this.uid};
+      b.set(ref, rec); await b.commit();
+      return {...rec, id:ref.id, postedAt:nowIso()};
+    });
+  },
+  async addLost(p) {
+    return this.run(async () => {
+      const {doc, collection, writeBatch, serverTimestamp} = this.m;
+      const ref = doc(collection(this.db, 'lost')), b = writeBatch(this.db);
+      const ph = await this.photoParts(p.photo);
+      if (ph.full) b.set(doc(this.db, 'photos', ref.id), {data:ph.full, owner:this.uid});
+      const rec = {category:p.category, title:p.title, color:p.color || '', location:p.location || '', details:p.details || '',
+        lostAt:p.lostAt, postedAt:serverTimestamp(), photo:ph.thumb, hasFull:!!ph.full, status:'open', closedAt:null, tags:[], owner:this.uid};
+      b.set(ref, rec); await b.commit();
+      return {notice:{...rec, id:ref.id, postedAt:nowIso()}, token:null};
+    });
+  },
+  async update(col, rec, data) { await this.run(() => this.m.updateDoc(this.m.doc(this.db, col, rec.id), data)); return {...rec, ...data}; },
+  async remove(col, rec) {
+    return this.run(async () => {
+      const b = this.m.writeBatch(this.db);
+      b.delete(this.m.doc(this.db, col, rec.id));
+      if (rec.hasFull) b.delete(this.m.doc(this.db, 'photos', rec.id));
+      await b.commit();
+    });
+  },
+  async tag(n, t) {
+    const tag = {id:newId(), found:t.found, leftAt:t.leftAt, note:t.note, item:t.item || null, at:nowIso()};
+    await this.run(() => this.m.updateDoc(this.m.doc(this.db, 'lost', n.id), {tags:this.m.arrayUnion(tag)}));
+    return {...n, tags:[...(n.tags || []), tag]};
+  },
+  async fullPhoto(rec) {
+    if (!rec.hasFull) return null;
+    const s = await this.m.getDoc(this.m.doc(this.db, 'photos', rec.id));
+    return s.exists() ? s.data().data : null;
+  },
+  async staffIn(email, pw) {
+    await this.run(() => this.m.signInWithEmailAndPassword(this.auth, email, pw));
+    await this.whoAmI();
+    if (!this.staff) { await this.m.signOut(this.auth); await this.m.signInAnonymously(this.auth); await this.whoAmI(); }
+    this.listen();
+    if (!this.staff) throw new Error('That account is not on the staff list yet. See FIREBASE-SETUP.md, step 8.');
+  },
+  async staffOut() {
+    await this.m.signOut(this.auth); await this.m.signInAnonymously(this.auth); await this.whoAmI(); this.listen();
+  }
+};
+function shrink(src, max, q) {
+  return new Promise((res, rej) => {
+    const i = new Image();
+    i.onload = () => {
+      const k = Math.min(1, max / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas');
+      c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k);
+      c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', q));
+    };
+    i.onerror = () => rej(new Error('That picture could not be opened.'));
+    i.src = src;
+  });
+}
+const isStaff = () => mode === 'local' || (mode === 'firebase' ? FB.staff : !!staffPin);
+function loadFull(rec, sel) {
+  if (mode !== 'firebase' || !rec.hasFull) return;
+  FB.fullPhoto(rec).then(src => { const img = $(sel); if (img && src && safeSrc(src) && current && current.id === rec.id) img.src = src; }).catch(() => {});
+}
+
+/* ---------- storage: server (shared) or this device (IndexedDB) ---------- */
+const Local = {
+  db: null, mem: {items:[], lost:[]},
+  async open() {
+    try {
+      this.db = await new Promise((res, rej) => {
+        const r = indexedDB.open('school-lost-found', 2);
+        r.onupgradeneeded = () => { for (const n of ['items','lost']) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n, {keyPath:'id'}); };
+        r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+      });
+    } catch (e) { this.db = null; }
+  },
+  run(st, modeRW, fn) {
+    return new Promise((res, rej) => {
+      const t = this.db.transaction(st, modeRW), req = fn(t.objectStore(st));
+      t.oncomplete = () => res(req && req.result); t.onerror = () => rej(t.error);
+    });
+  },
+  async all(st) { return this.db ? (await this.run(st, 'readonly', s => s.getAll())) || [] : this.mem[st].slice(); },
+  async put(st, o) { if (this.db) await this.run(st, 'readwrite', s => s.put(o)); else { this.mem[st] = this.mem[st].filter(x => x.id !== o.id); this.mem[st].push(o); } return o; },
+  async del(st, id) { if (this.db) await this.run(st, 'readwrite', s => s.delete(id)); else this.mem[st] = this.mem[st].filter(x => x.id !== id); }
+};
+async function api(path, opts = {}) {
+  const r = await fetch(path, {cache:'no-store', ...opts, headers:{'Content-Type':'application/json', ...(opts.headers||{})}});
+  let data = {}; try { data = await r.json(); } catch (e) {}
+  if (!r.ok) throw new Error(data.error || 'The server did not answer. Is it still running?');
+  return data;
+}
+const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2,'0')).join('');
+const nowIso = () => new Date().toISOString();
+const store = {
+  async load() {
+    if (mode === 'firebase') return;
+    if (mode === 'server') { const [a, b] = await Promise.all([api('api/items'), api('api/lost')]); items = a.items || []; notices = b.notices || []; }
+    else { items = await Local.all('items'); notices = await Local.all('lost'); }
+  },
+  async add(p) {
+    if (mode === 'firebase') return FB.addItem(p);
+    if (mode === 'server') return (await api('api/items', {method:'POST', body:JSON.stringify(p)})).item;
+    return Local.put('items', {id:newId(), ...p, pickup:p.pickup || 'Front office', postedAt:nowIso(), status:'waiting', returnedAt:null});
+  },
+  async status(it, status) {
+    if (mode === 'firebase') return FB.update('items', it, {status, returnedAt: status === 'returned' ? nowIso() : null});
+    if (mode === 'server') return (await api(`api/items/${it.id}/status`, {method:'POST', body:JSON.stringify({status, pin:staffPin})})).item;
+    return Local.put('items', {...it, status, returnedAt: status === 'returned' ? nowIso() : null});
+  },
+  async del(it) {
+    if (mode === 'firebase') return FB.remove('items', it);
+    if (mode === 'server') return api(`api/items/${it.id}`, {method:'DELETE', headers:{'X-Staff-Pin':staffPin || ''}});
+    return Local.del('items', it.id);
+  },
+  async addLost(p) {
+    if (mode === 'firebase') return FB.addLost(p);
+    if (mode === 'server') return api('api/lost', {method:'POST', body:JSON.stringify(p)});
+    const notice = {id:newId(), ...p, postedAt:nowIso(), status:'open', closedAt:null, tags:[]};
+    await Local.put('lost', notice);
+    return {notice, token:newId()};
+  },
+  async tag(n, t) {
+    if (mode === 'firebase') return FB.tag(n, t);
+    if (mode === 'server') return (await api(`api/lost/${n.id}/tag`, {method:'POST', body:JSON.stringify(t)})).notice;
+    return Local.put('lost', {...n, tags:[...(n.tags || []), {id:newId(), ...t, at:nowIso()}]});
+  },
+  async lostStatus(n, status) {
+    if (mode === 'firebase') return FB.update('lost', n, {status, closedAt: status === 'closed' ? nowIso() : null});
+    if (mode === 'server') return (await api(`api/lost/${n.id}/status`, {method:'POST', body:JSON.stringify({status, token:mine[n.id]?.token, pin:staffPin})})).notice;
+    return Local.put('lost', {...n, status, closedAt: status === 'closed' ? nowIso() : null});
+  },
+  async delLost(n) {
+    if (mode === 'firebase') return FB.remove('lost', n);
+    if (mode === 'server') return api(`api/lost/${n.id}`, {method:'DELETE', headers:{'X-Owner-Token':mine[n.id]?.token || '', 'X-Staff-Pin':staffPin || ''}});
+    return Local.del('lost', n.id);
+  }
+};
+
+/* ---------- time: fixed date and time, never "x hours ago" ---------- */
+const DAY = 864e5;
+function stamp(iso, long) {
+  const d = new Date(iso), o = {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'};
+  if (long) o.weekday = 'short';
+  if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric';
+  return d.toLocaleString(undefined, o);
+}
+const full = iso => stamp(iso, true);
+const pad = n => String(n).padStart(2,'0');
+const localInput = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+/* ---------- filtering + rendering ---------- */
+const pool = () => state.tab === 'found' ? items : notices;
+function passes(r, kind, skipCat) {
+  const now = Date.now(), start = new Date(); start.setHours(0,0,0,0);
+  const lim = {today:start.getTime(), week:now - 7*DAY, month:now - 30*DAY}[state.when];
+  const words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+  const hay = [r.title, r.notes, r.details, r.color, r.location, catLabel(r.category)].join(' ').toLowerCase();
+  const st = state.status[kind];
+  return (skipCat || state.cat === 'all' || r.category === state.cat)
+    && (st === 'all' || r.status === st)
+    && (state.place === 'any' || String(r.location || '').toLowerCase().includes(state.place.toLowerCase()))
+    && (!lim || new Date(kind === 'found' ? r.foundAt : r.lostAt).getTime() >= lim)
+    && words.every(w => hay.includes(w));
+}
+function renderCats() {
+  const list = pool().filter(r => passes(r, state.tab, true));
+  const n = id => list.filter(r => r.category === id).length;
+  $('#cats').innerHTML = [{id:'all', label:'All items'}, ...CATS].map(c =>
+    `<button type="button" class="chip" data-cat="${c.id}" aria-pressed="${state.cat === c.id}">${esc(c.label)} <small>${c.id === 'all' ? list.length : n(c.id)}</small></button>`).join('');
+}
+function card(it) {
+  const src = safeSrc(it.photo), back = it.status === 'returned';
+  return `<button type="button" class="card" data-id="${esc(it.id)}">
+    <div class="ph${back ? ' returned' : ''}">
+      ${src ? `<img src="${esc(src)}" alt="Photo of ${esc(it.title)}" loading="lazy">` : `<div class="noimg">${esc(catLabel(it.category))}</div>`}
+      ${back ? '<span class="stamp">Returned</span>' : ''}
+      <div class="tag"><b>${esc(catLabel(it.category))}</b>Posted ${esc(stamp(it.postedAt))}</div>
+    </div>
+    <div class="meta"><h3>${esc(it.title)}</h3><p>${PIN_SVG}<span>${esc(it.location)}</span></p></div>
+  </button>`;
+}
+function flyer(n) {
+  const tags = (n.tags || []).length, closed = n.status === 'closed';
+  return `<button type="button" class="flyer${closed ? ' closed' : ''}" data-open-lost="${esc(n.id)}">
+    <span class="pin" aria-hidden="true"></span>
+    <span class="fl-h">Lost</span>
+    ${safeSrc(n.photo) ? `<img class="fl-img" src="${esc(safeSrc(n.photo))}" alt="Photo of ${esc(n.title)}" loading="lazy">` : ''}
+    <h3>${esc(n.title)}</h3>
+    <dl class="fl">
+      <dt>Type</dt><dd>${esc(catLabel(n.category))}</dd>
+      ${n.color ? `<dt>Colour</dt><dd>${esc(n.color)}</dd>` : ''}
+      ${n.location ? `<dt>Lost near</dt><dd>${esc(n.location)}</dd>` : ''}
+      <dt>Lost around</dt><dd>${esc(stamp(n.lostAt))}</dd>
+    </dl>
+    ${tags || mine[n.id] || closed ? `<span class="badges">
+      ${tags ? `<span class="badge hit">${tags} ${tags === 1 ? 'person' : 'people'} found something similar</span>` : ''}
+      ${mine[n.id] ? '<span class="badge me">Your notice</span>' : ''}
+      ${closed ? '<span class="badge">Got it back</span>' : ''}</span>` : ''}
+    <span class="fl-foot">Posted ${esc(stamp(n.postedAt))}</span>
+  </button>`;
+}
+function renderAlerts() {
+  const hits = notices.filter(n => mine[n.id] && n.status === 'open' && (n.tags || []).length > (mine[n.id].seen || 0));
+  $('#alerts').innerHTML = hits.map(n => `<div class="alert"><span><b>Good news:</b> someone found something like your ${esc(n.title)}.</span><button type="button" class="btn" data-open-lost="${esc(n.id)}">See where it is</button></div>`).join('');
+  document.title = (hits.length ? `(${hits.length}) ` : '') + 'School Lost & Found';
+}
+function render() {
+  renderCats();
+  const kind = state.tab, key = kind === 'found' ? 'foundAt' : 'postedAt';
+  const list = pool().filter(r => passes(r, kind)).sort((a, b) => (new Date(b[key]) - new Date(a[key])) * (state.sort === 'new' ? 1 : -1));
+  const waiting = items.filter(i => i.status === 'waiting'), open = notices.filter(n => n.status === 'open');
+  $('#count').textContent = `${waiting.length} ${waiting.length === 1 ? 'item is' : 'items are'} waiting to go home, ${open.length} lost ${open.length === 1 ? 'notice' : 'notices'} up`;
+  $('#tcFound').textContent = waiting.length; $('#tcLost').textContent = open.length;
+  for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-pressed', b.dataset.tab === kind);
+  $('#rcount').textContent = kind === 'found' ? `${list.length} ${list.length === 1 ? 'item' : 'items'}` : `${list.length} lost ${list.length === 1 ? 'notice' : 'notices'}`;
+  const filtered = state.q || state.cat !== 'all' || state.place !== 'any' || state.when !== 'any' || state.status[kind] !== STATUS[kind][0][0];
+  const empty = kind === 'found'
+    ? (filtered ? `<strong>Nothing matches yet</strong>Try another category or "Any time", or check back later. New items get posted every day.<br><button type="button" class="linkbtn" id="resetF">Clear all filters</button>`
+                : `<strong>The lost &amp; found is empty</strong>Found something? Tap "Post a found item" to add the first one.`)
+    : (filtered ? `<strong>No lost notices match</strong>Try another category or "Any time".<br><button type="button" class="linkbtn" id="resetF">Clear all filters</button>`
+                : `<strong>No lost notices right now</strong>Lost something? Tap "Report a lost item" so finders can tag it.`);
+  $('#grid').innerHTML = list.length ? list.map(kind === 'found' ? card : flyer).join('') : `<div class="empty" style="grid-column:1/-1">${empty}</div>`;
+  renderAlerts();
+  if (location.hash !== '#' + kind) try { history.replaceState(null, '', '#' + kind); } catch (e) {}
+}
+function setStatusOptions() {
+  $('#status').innerHTML = STATUS[state.tab].map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+  $('#status').value = state.status[state.tab];
+}
+function showDlg(d) { if (!d.open) d.showModal(); d.scrollTop = 0; }
+
+/* ---------- found item detail ---------- */
+function openItem(id) {
+  const it = items.find(i => i.id === id); if (!it) return;
+  current = {kind:'found', id};
+  const src = safeSrc(it.photo), back = it.status === 'returned';
+  const unlocked = isStaff();
+  const linked = notices.filter(n => (n.tags || []).some(t => t.item === it.id));
+  $('#itemTitle').textContent = it.title;
+  $('#itemBody').innerHTML = `<div class="detail">
+    <div class="ph${back ? ' returned' : ''}">${src ? `<img src="${esc(src)}" alt="Photo of ${esc(it.title)}">` : `<div class="noimg">${esc(catLabel(it.category))}</div>`}</div>
+    <div style="display:grid;gap:16px;align-content:start">
+      <dl class="dl">
+        <dt>Type</dt><dd>${esc(catLabel(it.category))}</dd>
+        <dt>Found at</dt><dd>${esc(it.location)}</dd>
+        <dt>Found</dt><dd>${esc(full(it.foundAt))}</dd>
+        <dt>Posted</dt><dd>${esc(full(it.postedAt))}</dd>
+        ${it.notes ? `<dt>Notes</dt><dd>${esc(it.notes)}</dd>` : ''}
+        ${back && it.returnedAt ? `<dt>Returned</dt><dd>${esc(full(it.returnedAt))}</dd>` : ''}
+      </dl>
+      <p class="claim">${back ? 'This item has already gone back to its owner.' : `Is it yours? Go to <b>${esc(it.pickup || 'Front office')}</b>, describe it or show your student ID, and they will hand it over.`}</p>
+      ${linked.length ? `<div><h3 class="sub">Tagged on a lost notice</h3><ul class="tags">${linked.map(n => `<li><button type="button" class="linkbtn" data-open-lost="${esc(n.id)}">${esc(n.title)}</button><br><small>Lost notice posted ${esc(stamp(n.postedAt))}</small></li>`).join('')}</ul></div>` : ''}
+      ${unlocked ? `<div class="staffbox">
+        <button type="button" class="btn primary" id="toggleStatus">${back ? 'Move back to waiting' : 'Mark as returned'}</button>
+        <button type="button" class="btn danger" id="delItem">Delete post</button></div>` : ''}
+    </div></div>`;
+  showDlg($('#itemDlg'));
+  loadFull(it, '#itemBody .ph img');
+}
+
+/* ---------- lost notice detail ---------- */
+function tagLi(t) {
+  const it = t.item && items.find(i => i.id === t.item);
+  return `<li>${t.found ? `<div><b>Found at:</b> ${esc(t.found)}</div>` : ''}${t.leftAt ? `<div><b>Left at:</b> ${esc(t.leftAt)}</div>` : ''}${t.note ? `<div>${esc(t.note)}</div>` : ''}
+    <small>Tagged ${esc(stamp(t.at))}</small>${it ? ` <button type="button" class="linkbtn" data-open-found="${esc(it.id)}">See the photo</button>` : ''}</li>`;
+}
+function openLost(id) {
+  const n = notices.find(x => x.id === id); if (!n) return;
+  current = {kind:'lost', id};
+  const me = mine[n.id], open = n.status === 'open', tags = n.tags || [];
+  if (me && (me.seen || 0) !== tags.length) { me.seen = tags.length; saveMine(); renderAlerts(); }
+  const staff = isStaff();
+  $('#itemTitle').textContent = `Lost: ${n.title}`;
+  $('#itemBody').innerHTML = `
+    ${safeSrc(n.photo) ? `<div class="lost-photo"><img src="${esc(safeSrc(n.photo))}" alt="Photo of ${esc(n.title)}"></div>` : ''}
+    <dl class="dl">
+      <dt>Type</dt><dd>${esc(catLabel(n.category))}</dd>
+      ${n.color ? `<dt>Colour</dt><dd>${esc(n.color)}</dd>` : ''}
+      ${n.location ? `<dt>Lost near</dt><dd>${esc(n.location)}</dd>` : ''}
+      <dt>Lost around</dt><dd>${esc(full(n.lostAt))}</dd>
+      <dt>Posted</dt><dd>${esc(full(n.postedAt))}</dd>
+      ${n.details ? `<dt>Description</dt><dd>${esc(n.details)}</dd>` : ''}
+      ${!open && n.closedAt ? `<dt>Got it back</dt><dd>${esc(full(n.closedAt))}</dd>` : ''}
+    </dl>
+    <p class="claim">${!open ? 'The owner got this back.' : me ? 'This is your notice. When someone tags it, an alert shows at the top of the page.' : 'Seen it? Tap "I found something like this" and say where you found it and where you left it. The owner sees it next time they open the app.'}</p>
+    <div><h3 class="sub">Tagged by finders (${tags.length})</h3>${tags.length ? `<ul class="tags">${tags.slice().reverse().map(tagLi).join('')}</ul>` : '<p style="margin:0;color:var(--muted)">No one has tagged this yet.</p>'}</div>
+    <div class="staffbox">
+      ${open && !me ? '<button type="button" class="btn yellow" data-act="tag">I found something like this</button>' : ''}
+      ${me ? `<button type="button" class="btn primary" data-act="lostToggle">${open ? 'I got it back' : 'Still looking'}</button><button type="button" class="btn danger" data-act="lostDel">Delete my notice</button>`
+           : staff ? `<button type="button" class="btn" data-act="lostToggle">${open ? 'Close notice' : 'Reopen notice'}</button><button type="button" class="btn danger" data-act="lostDel">Delete notice</button>` : ''}
+    </div>`;
+  showDlg($('#itemDlg'));
+  loadFull(n, '#itemBody .lost-photo img');
+}
+
+/* ---------- post form ---------- */
+function setPhoto(data) {
+  photoData = data;
+  const drop = $('#drop');
+  drop.querySelector('img')?.remove();
+  $('#dropText').hidden = !!data;
+  $('#clearPhoto').hidden = !data;
+  if (data) { const img = new Image(); img.alt = 'Preview of your photo'; img.src = data; drop.append(img); }
+}
+function setLostPhoto(data) {
+  lostPhoto = data;
+  const drop = $('#lDrop');
+  drop.querySelector('img')?.remove();
+  $('#lDropText').hidden = !!data;
+  $('#lClearPhoto').hidden = !data;
+  if (data) { const img = new Image(); img.alt = 'Preview of your photo'; img.src = data; drop.append(img); }
+}
+async function compress(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('That picture could not be opened. Try a JPG or PNG.')); i.src = url; });
+    const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.8);
+  } finally { URL.revokeObjectURL(url); }
+}
+function openPost() {
+  $('#postForm').reset();
+  $('#fPickup').value = 'Front office';
+  $('#fWhen').value = localInput(new Date());
+  $('#fWhen').max = localInput(new Date(Date.now() + 5*60e3));
+  $('#postErr').textContent = '';
+  setPhoto(null);
+  $('#postDlg').showModal();
+}
+async function submitPost(e) {
+  e.preventDefault();
+  const err = $('#postErr'), btn = $('#postSubmit');
+  const category = $('#postForm').querySelector('input[name=cat]:checked')?.value;
+  const title = $('#fTitle').value.trim(), location = $('#fLoc').value.trim(), when = $('#fWhen').value;
+  const found = when ? new Date(when) : null;
+  if (!category) return err.textContent = 'Pick what kind of item it is.';
+  if (!title) { $('#fTitle').focus(); return err.textContent = 'Say what the item is, e.g. "Black North Face jacket".'; }
+  if (!location) { $('#fLoc').focus(); return err.textContent = 'Say where you found it.'; }
+  if (!found || isNaN(found) || found > Date.now() + 5*60e3) return err.textContent = 'Pick when you found it (not in the future).';
+  err.textContent = ''; btn.disabled = true; btn.textContent = 'Posting…';
+  try {
+    const it = await store.add({category, title, location, foundAt:found.toISOString(), pickup:$('#fPickup').value.trim(), notes:$('#fNotes').value.trim(), photo:photoData});
+    if (!items.some(x => x.id === it.id)) items.push(it);
+    $('#postDlg').close();
+    Object.assign(state, {tab:'found', cat:'all', q:''}); state.status.found = 'waiting'; setStatusOptions(); syncControls();
+    render(); toast('Posted. Thanks for helping!');
+  } catch (ex) { err.textContent = ex.message || 'Could not post. Try again.'; }
+  finally { btn.disabled = false; btn.textContent = 'Post item'; }
+}
+
+/* ---------- lost notice form ---------- */
+function openLostForm() {
+  $('#lostForm').reset();
+  $('#lWhen').value = localInput(new Date());
+  $('#lWhen').max = localInput(new Date(Date.now() + 5*60e3));
+  $('#lostErr').textContent = '';
+  setLostPhoto(null);
+  $('#lostDlg').showModal();
+}
+async function submitLost(e) {
+  e.preventDefault();
+  const err = $('#lostErr'), btn = $('#lostSubmit');
+  const category = $('#lostForm').querySelector('input[name=lcat]:checked')?.value;
+  const title = $('#lTitle').value.trim(), when = $('#lWhen').value;
+  const lostAt = when ? new Date(when) : null;
+  if (!category) return err.textContent = 'Pick what kind of item it is.';
+  if (!title) { $('#lTitle').focus(); return err.textContent = 'Say what you lost, e.g. "Grey Nike hoodie".'; }
+  if (!lostAt || isNaN(lostAt) || lostAt > Date.now() + 5*60e3) return err.textContent = 'Pick about when you lost it (not in the future).';
+  err.textContent = ''; btn.disabled = true; btn.textContent = 'Posting…';
+  try {
+    const {notice, token} = await store.addLost({category, title, color:$('#lColor').value.trim(), location:$('#lLoc').value.trim(), details:$('#lDetails').value.trim(), lostAt:lostAt.toISOString(), photo:lostPhoto});
+    mine[notice.id] = {token, seen:0}; saveMine();
+    if (!notices.some(x => x.id === notice.id)) notices.push(notice);
+    $('#lostDlg').close();
+    Object.assign(state, {tab:'lost', cat:'all', q:''}); state.status.lost = 'open'; setStatusOptions(); syncControls();
+    render(); toast('Lost notice posted');
+  } catch (ex) { err.textContent = ex.message || 'Could not post. Try again.'; }
+  finally { btn.disabled = false; btn.textContent = 'Post lost notice'; }
+}
+
+/* ---------- tagging a lost notice ---------- */
+function openTag(n) {
+  $('#tagForm').reset();
+  $('#tLeft').value = 'Front office';
+  $('#tagErr').textContent = '';
+  $('#tagFor').textContent = `You're tagging the lost notice for: ${n.title}`;
+  const opts = items.filter(i => i.status === 'waiting' && i.category === n.category).sort((a, b) => new Date(b.postedAt) - new Date(a.postedAt));
+  $('#tItem').innerHTML = `<option value="">No, I haven't posted it</option>` + opts.map(i => `<option value="${esc(i.id)}">${esc(i.title)}, posted ${esc(stamp(i.postedAt))}</option>`).join('');
+  $('#tItem').closest('label').hidden = !opts.length;
+  $('#tagDlg').showModal();
+}
+async function submitTag(e) {
+  e.preventDefault();
+  const n = current && current.kind === 'lost' && notices.find(x => x.id === current.id);
+  if (!n) return $('#tagDlg').close();
+  const t = {found:$('#tFound').value.trim(), leftAt:$('#tLeft').value.trim(), note:$('#tNote').value.trim(), item:$('#tItem').value || null};
+  if (!t.found && !t.leftAt) return $('#tagErr').textContent = 'Say where you found it or where you left it.';
+  const btn = $('#tagSubmit'); btn.disabled = true; btn.textContent = 'Tagging…';
+  try {
+    const upd = await store.tag(n, t);
+    notices = notices.map(x => x.id === upd.id ? upd : x);
+    $('#tagDlg').close(); render(); openLost(upd.id);
+    toast('Tagged. The owner will see it next time they open the app.');
+  } catch (ex) { $('#tagErr').textContent = ex.message || 'Could not tag. Try again.'; }
+  finally { btn.disabled = false; btn.textContent = 'Tag this notice'; }
+}
+
+/* ---------- helpers ---------- */
+let tt;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); }
+function syncControls() { $('#q').value = state.q; $('#place').value = state.place; $('#when').value = state.when; $('#status').value = state.status[state.tab]; $('#sort').value = state.sort; }
+async function refresh() { try { await store.load(); render(); } catch (e) {} }
+function setTab(tab) {
+  state.tab = tab === 'lost' ? 'lost' : 'found';
+  setStatusOptions(); render();
+}
+
+/* ---------- wire up ---------- */
+const catPick = name => CATS.map(c => `<label><input type="radio" name="${name}" value="${c.id}"><b>${esc(c.label)}</b><small>${esc(c.ex)}</small></label>`).join('');
+const fills = (target, list) => list.map(v => `<button type="button" data-fill="${target}" data-val="${esc(v)}">${esc(v)}</button>`).join('');
+$('#place').innerHTML = '<option value="any">Anywhere</option>' + PLACES.map(p => `<option>${esc(p)}</option>`).join('');
+$('#catPick').innerHTML = catPick('cat');
+$('#lCatPick').innerHTML = catPick('lcat');
+$('#quickLoc').innerHTML = PLACES.map(p => `<button type="button" data-loc="${esc(p)}">${esc(p)}</button>`).join('');
+$('#quickColor').innerHTML = fills('#lColor', COLORS);
+$('#quickLostLoc').innerHTML = fills('#lLoc', PLACES);
+$('#quickTagFound').innerHTML = fills('#tFound', PLACES);
+$('#quickTagLeft').innerHTML = fills('#tLeft', LEFT_AT);
+$('#quickLoc').addEventListener('click', e => { const b = e.target.closest('[data-loc]'); if (b) { $('#fLoc').value = b.dataset.loc + ' '; $('#fLoc').focus(); } });
+
+$('#q').addEventListener('input', e => { state.q = e.target.value; render(); });
+for (const k of ['place','when','sort']) $('#' + k).addEventListener('change', e => { state[k] = e.target.value; render(); });
+$('#status').addEventListener('change', e => { state.status[state.tab] = e.target.value; render(); });
+$('#cats').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (b) { state.cat = b.dataset.cat; render(); } });
+for (const b of document.querySelectorAll('[data-tab]')) b.addEventListener('click', () => setTab(b.dataset.tab));
+window.addEventListener('hashchange', () => { const t = location.hash === '#lost' ? 'lost' : 'found'; if (t !== state.tab) setTab(t); });
+$('#grid').addEventListener('click', e => {
+  if (e.target.id === 'resetF') { Object.assign(state, {q:'', cat:'all', place:'any', when:'any'}); state.status[state.tab] = STATUS[state.tab][0][0]; syncControls(); return render(); }
+  const c = e.target.closest('.card'); if (c) openItem(c.dataset.id);
+});
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-close]')) return e.target.closest('dialog').close();
+  const of = e.target.closest('[data-open-found]'); if (of) return openItem(of.dataset.openFound);
+  const ol = e.target.closest('[data-open-lost]'); if (ol) return openLost(ol.dataset.openLost);
+  const f = e.target.closest('[data-fill]'); if (f) { const inp = $(f.dataset.fill); inp.value = f.dataset.val; inp.focus(); }
+});
+for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', e => { if (e.target === d) d.close(); });
+
+$('#openPost').addEventListener('click', openPost);
+$('#openLost').addEventListener('click', openLostForm);
+$('#postForm').addEventListener('submit', submitPost);
+$('#lostForm').addEventListener('submit', submitLost);
+$('#tagForm').addEventListener('submit', submitTag);
+for (const id of ['cam','pick']) $('#' + id).addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  $('#dropText').textContent = 'Preparing photo…';
+  try { setPhoto(await compress(f)); $('#postErr').textContent = ''; }
+  catch (ex) { setPhoto(null); $('#postErr').textContent = ex.message; }
+  $('#dropText').textContent = 'No photo yet. Take one or choose a picture.';
+});
+$('#clearPhoto').addEventListener('click', () => setPhoto(null));
+for (const id of ['lCam','lPick']) $('#' + id).addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  $('#lDropText').textContent = 'Preparing photo…';
+  try { setLostPhoto(await compress(f)); $('#lostErr').textContent = ''; }
+  catch (ex) { setLostPhoto(null); $('#lostErr').textContent = ex.message; }
+  $('#lDropText').textContent = 'No photo. Add one if you have a picture of it.';
+});
+$('#lClearPhoto').addEventListener('click', () => setLostPhoto(null));
+$('#lDrop').addEventListener('dragover', e => e.preventDefault());
+$('#lDrop').addEventListener('drop', async e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f && f.type.startsWith('image/')) { try { setLostPhoto(await compress(f)); } catch (ex) { $('#lostErr').textContent = ex.message; } } });
+const drop = $('#drop');
+drop.addEventListener('dragover', e => e.preventDefault());
+drop.addEventListener('drop', async e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f && f.type.startsWith('image/')) { try { setPhoto(await compress(f)); } catch (ex) { $('#postErr').textContent = ex.message; } } });
+
+$('#itemBody').addEventListener('click', async e => {
+  const t = e.target.closest('button'); if (!t || !current) return;
+  try {
+    if (current.kind === 'found') {
+      const it = items.find(i => i.id === current.id); if (!it) return;
+      if (t.id === 'toggleStatus') {
+        const upd = await store.status(it, it.status === 'returned' ? 'waiting' : 'returned');
+        items = items.map(i => i.id === upd.id ? upd : i); render(); openItem(upd.id);
+        toast(upd.status === 'returned' ? 'Marked as returned' : 'Moved back to waiting');
+      } else if (t.id === 'delItem') {
+        if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = 'Tap again to delete'; return; }
+        await store.del(it); items = items.filter(i => i.id !== it.id);
+        $('#itemDlg').close(); render(); toast('Post deleted');
+      }
+    } else {
+      const n = notices.find(x => x.id === current.id); if (!n) return;
+      if (t.dataset.act === 'tag') openTag(n);
+      else if (t.dataset.act === 'lostToggle') {
+        const upd = await store.lostStatus(n, n.status === 'open' ? 'closed' : 'open');
+        notices = notices.map(x => x.id === upd.id ? upd : x); render(); openLost(upd.id);
+        toast(upd.status === 'closed' ? (mine[n.id] ? 'Glad you got it back!' : 'Notice closed') : 'Notice reopened');
+      } else if (t.dataset.act === 'lostDel') {
+        if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = 'Tap again to delete'; return; }
+        await store.delLost(n); notices = notices.filter(x => x.id !== n.id);
+        delete mine[n.id]; saveMine();
+        $('#itemDlg').close(); render(); toast('Notice deleted');
+      }
+    }
+  } catch (ex) {
+    if (/PIN/.test(ex.message)) { staffPin = null; try { sessionStorage.removeItem('lf-pin'); } catch (e2) {} }
+    toast(ex.message);
+  }
+});
+
+$('#openStaff').addEventListener('click', () => {
+  $('#staffErr').textContent = ''; $('#pin').value = '';
+  $('#pin').closest('label').hidden = false;
+  $('#staffText').textContent = 'Enter the staff PIN to mark items as returned or delete posts and notices.';
+  $('#emailWrap').hidden = true; $('#staffOut').hidden = true; $('#staffGo').hidden = false;
+  $('#pinLabel').textContent = 'Staff PIN'; $('#pin').inputMode = 'numeric';
+  if (mode === 'firebase') {
+    $('#pinLabel').textContent = 'Password'; $('#pin').inputMode = 'text';
+    if (FB.staff) { $('#staffText').textContent = 'You are signed in as staff. Open any item to mark it returned or delete it.'; $('#pin').closest('label').hidden = true; $('#staffOut').hidden = false; $('#staffGo').hidden = true; }
+    else { $('#staffText').textContent = 'Staff sign in with the email and password set up in Firebase. Students never need this.'; $('#emailWrap').hidden = false; }
+  }
+  else if (mode === 'local') { $('#staffText').textContent = 'On this device anyone can mark items as returned or delete posts. Open any item to see those buttons.'; $('#pin').closest('label').hidden = true; }
+  else if (staffPin) { $('#staffText').textContent = 'Staff tools are unlocked in this tab. Open any item to mark it returned or delete it.'; $('#pin').closest('label').hidden = true; }
+  $('#staffDlg').showModal();
+});
+$('#staffForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (mode === 'firebase') {
+    if (FB.staff) return $('#staffDlg').close();
+    const btn = $('#staffGo'); btn.disabled = true;
+    try { await FB.staffIn($('#staffEmail').value.trim(), $('#pin').value); $('#staffDlg').close(); toast('Signed in as staff'); }
+    catch (ex) { $('#staffErr').textContent = ex.message; }
+    finally { btn.disabled = false; }
+    return;
+  }
+  if (mode === 'local' || staffPin) return $('#staffDlg').close();
+  try {
+    await api('api/staff', {method:'POST', body:JSON.stringify({pin:$('#pin').value})});
+    staffPin = $('#pin').value; try { sessionStorage.setItem('lf-pin', staffPin); } catch (e2) {}
+    $('#staffDlg').close(); toast('Staff tools unlocked');
+  } catch (ex) { $('#staffErr').textContent = ex.message; }
+});
+
+$('#staffOut').addEventListener('click', async () => {
+  try { await FB.staffOut(); $('#staffDlg').close(); toast('Signed out of staff'); } catch (ex) { $('#staffErr').textContent = FB.msg(ex); }
+});
+
+/* ---------- start ---------- */
+state.tab = location.hash === '#lost' ? 'lost' : 'found';
+setStatusOptions();
+(async () => {
+  if (FB.on) {
+    try {
+      await FB.start(); mode = 'firebase';
+      $('#modeLine').textContent = 'Saved online, so every phone and computer sees the same posts. No sign-in needed.';
+      FB.listen();
+    } catch (e) {
+      $('#rcount').textContent = 'Could not connect';
+      $('#grid').innerHTML = `<div class="empty" style="grid-column:1/-1"><strong>Could not connect to the online database</strong>${esc(FB.msg(e))}</div>`;
+      $('#modeLine').textContent = 'Firebase is set up in this page but did not connect. Check FIREBASE-SETUP.md.';
+    }
+    return;
+  }
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 4000);
+    const r = await fetch('api/items', {cache:'no-store', signal:ctl.signal}); clearTimeout(t);
+    const data = r.ok && (r.headers.get('content-type') || '').includes('json') ? await r.json() : null;
+    if (data && data.server) { mode = 'server'; items = data.items || []; }
+  } catch (e) {}
+  if (mode === 'local') {
+    await Local.open();
+    await store.load();
+    for (const it of items.filter(i => i.sample)) await Local.del('items', it.id);
+    items = items.filter(i => !i.sample);
+    $('#modeLine').textContent = 'Saved on this device only. Run server.py on a school computer so everyone sees the same items.';
+  } else {
+    try { notices = (await api('api/lost')).notices || []; } catch (e) {}
+    $('#modeLine').textContent = 'Shared with everyone on the school network. No sign-in needed.';
+    setInterval(refresh, 30000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+  }
+  render();
+})();
+}
+</script>
+</body>
+</html>
