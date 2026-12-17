@@ -1004,7 +1004,7 @@ setStatusOptions();
   if (FB.on) {
     try {
       await FB.start(); mode = 'firebase';
-      $('#modeLine').textContent = 'Saved online, so every phone and computer sees the same posts. No sign-in needed.';
+      $('#modeLine').textContent = '';
       FB.listen();
     } catch (e) {
       $('#rcount').textContent = 'Could not connect';
@@ -1024,7 +1024,7 @@ setStatusOptions();
     await store.load();
     for (const it of items.filter(i => i.sample)) await Local.del('items', it.id);
     items = items.filter(i => !i.sample);
-    $('#modeLine').textContent = 'Saved on this device only. Run server.py on a school computer so everyone sees the same items.';
+    $('#modeLine').textContent = '';
   } else {
     try { notices = (await api('api/lost')).notices || []; } catch (e) {}
     $('#modeLine').textContent = 'Shared with everyone on the school network. No sign-in needed.';
